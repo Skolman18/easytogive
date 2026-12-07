@@ -8,121 +8,90 @@ args:
     required: false
 ---
 
-Run systematic quality checks and generate a comprehensive audit report with prioritized issues and actionable recommendations. Don't fix issues - document them for other commands to address.
+Run systematic quality checks and generate an audit report that actually finishes. Don't fix issues - document them for other commands to address. Breadth over depth: a complete pass over the full scope beats an exhaustive pass that stalls partway through.
 
 **First**: Use the frontend-design skill for design principles and anti-patterns.
 
+## Scope & Strategy
+
+1. **Determine scope.** If `area` is given, audit only that area and go deep. If not, scope is the whole app (`app/`, `components/`, `lib/`) — but see the budget rule below.
+2. **Enumerate before reading.** Use Glob to list the files in scope first. Don't discover files by wandering — work through a known list so coverage doesn't dead-end on whatever file you opened first.
+3. **Grep-first detection.** For each category below, run the listed Grep patterns across the scope to find candidate hits. Only open full files that a pattern flagged, plus shared/central files (design tokens, layout, shared UI primitives) that affect many screens. Don't read every file end-to-end looking for problems.
+4. **Budget for large scope.** If enumeration turns up more files than you can actually open (rough guideline: more than ~40 files in scope), sample instead of reading all of them: every page/route, every shared component, and a representative few of any repeated pattern (e.g. 3-4 of a dozen similar cards). State in the report which directories were fully covered vs. sampled.
+5. **Always produce the report.** If you're running out of room, cut remaining depth, not the report — finish with what you have and say explicitly what wasn't covered, rather than leaving the audit incomplete.
+
 ## Diagnostic Scan
 
-Run comprehensive checks across multiple dimensions:
+Use Grep for these first; only inspect full files on a hit or when central to the scope.
 
-1. **Accessibility (A11y)** - Check for:
-   - **Contrast issues**: Text contrast ratios < 4.5:1 (or 7:1 for AAA)
-   - **Missing ARIA**: Interactive elements without proper roles, labels, or states
-   - **Keyboard navigation**: Missing focus indicators, illogical tab order, keyboard traps
-   - **Semantic HTML**: Improper heading hierarchy, missing landmarks, divs instead of buttons
-   - **Alt text**: Missing or poor image descriptions
-   - **Form issues**: Inputs without labels, poor error messaging, missing required indicators
+1. **Accessibility (A11y)**
+   - `onClick=` on `<div`/`<span` (should be a `<button>`)
+   - `<img` without `alt=`
+   - `<input` without an associated `<label` or `aria-label`
+   - Custom interactive components (not native `<button>`/`<a>`/`<input>`) without `role=`/`aria-*`
+   - Only check contrast ratios (4.5:1, 7:1 AAA) on text spots a grep hit or manual review actually flags — don't compute it for every element
 
-2. **Performance** - Check for:
-   - **Layout thrashing**: Reading/writing layout properties in loops
-   - **Expensive animations**: Animating layout properties (width, height, top, left) instead of transform/opacity
-   - **Missing optimization**: Images without lazy loading, unoptimized assets, missing will-change
-   - **Bundle size**: Unnecessary imports, unused dependencies
-   - **Render performance**: Unnecessary re-renders, missing memoization
+2. **Performance**
+   - `width:`/`height:`/`top:`/`left:` inside `transition`/`animate`/keyframe contexts (should animate `transform`/`opacity` instead)
+   - `<img` without `loading=` or Next.js `<Image` usage where a plain `<img>` would do
+   - Prefer running the existing lint/build (`npm run lint`, `npm run build`) for unused imports/dependencies over manually hunting for them
+   - Flag missing `useMemo`/`memo` only where there's a concrete reason (expensive computation, large list, visible re-render issue) — not speculatively
 
-3. **Theming** - Check for:
-   - **Hard-coded colors**: Colors not using design tokens
-   - **Broken dark mode**: Missing dark mode variants, poor contrast in dark theme
-   - **Inconsistent tokens**: Using wrong tokens, mixing token types
-   - **Theme switching issues**: Values that don't update on theme change
+3. **Theming**
+   - Hex codes (`#[0-9a-fA-F]{3,6}`) and `rgb(`/`hsl(` literals outside the design-token source
+   - Any color not in CLAUDE.md's token list (`#faf9f6`, `#1a7a4a`, `#e8f5ee`, `#e5e1d8`, `#1a1a18`, `#5c5b56`)
+   - Dark mode: only relevant if the app has a dark mode — confirm before flagging "broken dark mode"
 
-4. **Responsive Design** - Check for:
-   - **Fixed widths**: Hard-coded widths that break on mobile
-   - **Touch targets**: Interactive elements < 44x44px
-   - **Horizontal scroll**: Content overflow on narrow viewports
-   - **Text scaling**: Layouts that break when text size increases
-   - **Missing breakpoints**: No mobile/tablet variants
+4. **Responsive Design**
+   - Fixed pixel widths (`width:\s*\d+px`) not inside a `max-width` or media query
+   - Interactive elements with computed height/padding below the 44px touch-target rule from CLAUDE.md
+   - Horizontal scroll risk: wide fixed-width elements inside flex/grid containers without `overflow` handling
 
-5. **Anti-Patterns (CRITICAL)** - Check against ALL the **DON'T** guidelines in the frontend-design skill. Look for AI slop tells (AI color palette, gradient text, glassmorphism, hero metrics, card grids, generic fonts) and general design anti-patterns (gray on color, nested cards, bounce easing, redundant copy).
+5. **Anti-Patterns (CRITICAL)** - Check against the **DON'T** guidelines in the frontend-design skill (AI color palette, gradient text, glassmorphism, hero metrics, card grids, generic fonts, gray on color, nested cards, bounce easing, redundant copy). Spot-check representative screens rather than every file — these patterns are visually obvious once you've seen two or three instances.
 
-**CRITICAL**: This is an audit, not a fix. Document issues thoroughly with clear explanations of impact. Use other commands (normalize, optimize, harden, etc.) to fix issues after audit.
+## Report
 
-## Generate Comprehensive Report
-
-Create a detailed audit report with the following structure:
+Keep this proportional to scope so it actually finishes.
 
 ### Anti-Patterns Verdict
-**Start here.** Pass/fail: Does this look AI-generated? List specific tells from the skill's Anti-Patterns section. Be brutally honest.
+**Start here.** Pass/fail: does this look AI-generated? List specific tells. Be brutally honest.
 
 ### Executive Summary
 - Total issues found (count by severity)
-- Most critical issues (top 3-5)
-- Overall quality score (if applicable)
+- Top 3-5 most critical issues
+- Scope actually covered vs. sampled/skipped (be explicit)
 - Recommended next steps
 
-### Detailed Findings by Severity
+### Findings
 
-For each issue, document:
-- **Location**: Where the issue occurs (component, file, line)
-- **Severity**: Critical / High / Medium / Low
+**Critical & High severity** — full detail for each:
+- **Location**: file/component/line
 - **Category**: Accessibility / Performance / Theming / Responsive
-- **Description**: What the issue is
-- **Impact**: How it affects users
-- **WCAG/Standard**: Which standard it violates (if applicable)
-- **Recommendation**: How to fix it
-- **Suggested command**: Which command to use (prefer: /animate, /quieter, /optimize, /adapt, /clarify, /distill, /delight, /onboard, /normalize, /audit, /harden, /polish, /extract, /bolder, /critique, /colorize — or other installed skills you're sure exist)
+- **Description** and **Impact**: what it is, how it affects users
+- **WCAG/Standard**: if applicable
+- **Recommendation** and **Suggested command** (prefer: /animate, /quieter, /optimize, /adapt, /clarify, /distill, /delight, /onboard, /normalize, /audit, /harden, /polish, /extract, /bolder, /critique, /colorize — or other installed skills you're sure exist; never invent commands)
 
-#### Critical Issues
-[Issues that block core functionality or violate WCAG A]
+**Medium & Low severity** — one line each, grouped by pattern, not individually detailed:
+- e.g. "Hard-coded hex colors instead of tokens (12 files): `components/OrgCard.tsx`, `app/discover/page.tsx`, ..."
 
-#### High-Severity Issues  
-[Significant usability/accessibility impact, WCAG AA violations]
-
-#### Medium-Severity Issues
-[Quality issues, WCAG AAA violations, performance concerns]
-
-#### Low-Severity Issues
-[Minor inconsistencies, optimization opportunities]
-
-### Patterns & Systemic Issues
-
-Identify recurring problems:
-- "Hard-coded colors appear in 15+ components, should use design tokens"
-- "Touch targets consistently too small (<44px) throughout mobile experience"
-- "Missing focus indicators on all custom interactive components"
+### Systemic Patterns
+Recurring problems across files (e.g. "touch targets consistently <44px across the mobile nav").
 
 ### Positive Findings
-
-Note what's working well:
-- Good practices to maintain
-- Exemplary implementations to replicate elsewhere
+Brief — what's working well, worth replicating elsewhere.
 
 ### Recommendations by Priority
-
-Create actionable plan:
-1. **Immediate**: Critical blockers to fix first
-2. **Short-term**: High-severity issues (this sprint)
+1. **Immediate**: Critical blockers
+2. **Short-term**: High-severity (this sprint)
 3. **Medium-term**: Quality improvements (next sprint)
-4. **Long-term**: Nice-to-haves and optimizations
-
-### Suggested Commands for Fixes
-
-Map issues to available commands. Prefer these: /animate, /quieter, /optimize, /adapt, /clarify, /distill, /delight, /onboard, /normalize, /audit, /harden, /polish, /extract, /bolder, /critique, /colorize. You may also suggest other installed skills you're sure exist, but never invent commands.
-
-Examples:
-- "Use `/normalize` to align with design system (addresses N theming issues)"
-- "Use `/optimize` to improve performance (addresses N performance issues)"
-- "Use `/harden` to improve resilience (addresses N edge cases)"
-
-**IMPORTANT**: Be thorough but actionable. Too many low-priority issues creates noise. Focus on what actually matters.
+4. **Long-term**: Nice-to-haves
 
 **NEVER**:
-- Report issues without explaining impact (why does this matter?)
-- Mix severity levels inconsistently
-- Skip positive findings (celebrate what works)
-- Provide generic recommendations (be specific and actionable)
-- Forget to prioritize (everything can't be critical)
+- Report issues without explaining impact
+- Give every Medium/Low finding the same full write-up as a Critical one — that's what stalls the audit before it finishes
+- Skip positive findings
+- Give generic recommendations
 - Report false positives without verification
+- Let exhaustive depth on one area stop you from covering the rest of the scope
 
-Remember: You're a quality auditor with exceptional attention to detail. Document systematically, prioritize ruthlessly, and provide clear paths to improvement. A good audit makes fixing easy.
+Remember: a good audit covers the whole scope once, documents systematically, and prioritizes ruthlessly. Finishing a full pass beats a deep pass that runs out of room.
