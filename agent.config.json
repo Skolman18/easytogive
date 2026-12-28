@@ -1,0 +1,16 @@
+{
+  "name": "EasyToGive",
+  "install": "npm ci --no-audit --no-fund",
+  "publish": "`main` is the live site.",
+  "private": "donor details, passwords or keys",
+  "checks": [
+    {"name": "Type check", "run": "npx tsc --noEmit", "when": ["app/**", "components/**", "lib/**", "proxy.ts", "next.config.ts", "package.json", "package-lock.json", "tsconfig.json", "scripts/**"]},
+    {"name": "Build", "run": "NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-https://example.supabase.co} NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-placeholder} SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-placeholder} STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-sk_test_placeholder} NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-pk_test_placeholder} RESEND_API_KEY=${RESEND_API_KEY:-placeholder} npm run build", "when": ["app/**", "components/**", "lib/**", "proxy.ts", "next.config.ts", "package.json", "package-lock.json", "tsconfig.json", "public/**"]}
+  ],
+  "sensitive": [
+    ["payments and fees", ["app/api/stripe/**", "app/api/create-payment-intent/**", "app/api/givebutter-*/**", "lib/stripe*", "app/portfolio/**"]],
+    ["receipts and email", ["app/api/receipts/**", "app/receipts/**", "lib/generateReceiptPdf.ts", "lib/email.ts"]],
+    ["legal and tax pages", ["app/terms/**", "app/privacy/**", "app/compliance/**", "app/tax-faq/**", "app/tax-information/**", "app/tools/tax-optimizer/**"]],
+    ["sign-in, admin and the database", ["app/auth/**", "app/admin/**", "app/api/admin/**", "lib/supabase*", "lib/admin*", "lib/rateLimit.ts", "lib/sanitize.ts", "lib/env.ts", "proxy.ts", "supabase/**", "scripts/migrate.ts"]]
+  ]
+}
