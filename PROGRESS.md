@@ -10,7 +10,7 @@ None.
 
 | Task | Title | Level | Checks |
 | --- | --- | --- | --- |
-| [T-001](tasks/T-001.md) | Shared workflow for several AI tools | advanced |  |
+| [T-001](tasks/T-001.md) | Shared workflow for several AI tools | advanced | 3c02ead9c68d · 2026-12-28T17:25Z · file check passed (17 files), type check passed, workflow tests 13 passed |
 
 ## Ready
 
